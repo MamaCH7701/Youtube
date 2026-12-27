@@ -8,7 +8,7 @@ export default function AdminPage() {
   const [logged, setLogged] = useState(false); const [password, setPassword] = useState("");
   const [entries, setEntries] = useState<Entry[]>([]); const [title, setTitle] = useState("กิจกรรมแจกของในไลฟ์");
   const [origin, setOrigin] = useState("");
-  const [open, setOpen] = useState(true); const [message, setMessage] = useState(""); const [winner, setWinner] = useState<Entry | null>(null);
+  const [open, setOpen] = useState(true); const [message, setMessage] = useState(""); const [winner, setWinner] = useState<Entry | null>(null); const [resetting, setResetting] = useState(false);
   const load = useCallback(async () => {
     const r = await fetch("/api/admin/entries", { cache: "no-store" });
     if (r.ok) { const d = await r.json(); setEntries(d.entries); setTitle(d.setting?.title || "กิจกรรมแจกของในไลฟ์"); setOpen(d.setting?.is_open ?? true); setLogged(true); return true; }
@@ -18,6 +18,17 @@ export default function AdminPage() {
   async function login(e: FormEvent) { e.preventDefault(); setMessage(""); const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) }); const data = await r.json().catch(() => ({})); if (r.ok) { setPassword(""); await load(); } else setMessage(data.error || "เข้าสู่ระบบไม่สำเร็จ"); }
   async function save() { const r = await fetch("/api/admin/entries", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, is_open: open }) }); setMessage(r.ok ? "บันทึกการตั้งค่าแล้ว" : "บันทึกไม่สำเร็จ"); }
   async function draw() { setWinner(null); setMessage(""); const r = await fetch("/api/admin/draw", { method: "POST" }); const d = await r.json(); if (!r.ok) setMessage(d.error); else { setWinner(d.winner); await load(); } }
+  async function resetGiveaway() {
+    if (!window.confirm("เริ่มกิจกรรมใหม่? รายชื่อทั้งหมดและผลสุ่มเก่าจะถูกลบ และจะเปิดรับรายชื่ออีกครั้ง")) return;
+    setResetting(true); setMessage("");
+    try {
+      const r = await fetch("/api/admin/reset", { method: "POST" });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || "เริ่มกิจกรรมใหม่ไม่สำเร็จ");
+      setWinner(null); await load(); setMessage("เริ่มกิจกรรมรอบใหม่แล้ว เปิดรับรายชื่อเรียบร้อย");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "เริ่มกิจกรรมใหม่ไม่สำเร็จ"); }
+    finally { setResetting(false); }
+  }
   async function remove(id: string) { await fetch(`/api/admin/entries/${id}`, { method: "DELETE" }); await load(); }
   async function logout() { await fetch("/api/admin/logout", { method: "POST" }); setLogged(false); }
   if (!logged) return <main className="login-wrap"><Link href="/" className="back-link">← กลับหน้าร่วมกิจกรรม</Link><form className="login-card" onSubmit={login}><div className="brand-mark">✦</div><div className="eyebrow">ADMIN ACCESS</div><h1>เข้าสู่ระบบแอดมิน</h1><p>จัดการรายชื่อและสุ่มผู้โชคดี</p><label>รหัสผ่าน<input type="password" value={password} onChange={e => setPassword(e.target.value)} autoFocus required /></label><button className="primary-button">เข้าสู่ระบบ</button>{message && <p className="notice error">{message}</p>}</form></main>;
@@ -27,7 +38,7 @@ export default function AdminPage() {
       <section className="panel"><div className="panel-head"><div><h2>รายชื่อผู้เข้าร่วม</h2><p>สุ่มแล้วชื่อผู้โชคดีจะถูกนำออกจากรายชื่อ</p></div><button className="refresh-button" onClick={() => void load()}>↻ รีเฟรช</button></div>
         <div className="table-wrap"><table><thead><tr><th>ชื่อที่แสดง</th><th>ไอดี Roblox</th><th>เข้าร่วมเมื่อ</th><th/></tr></thead><tbody>{entries.map(e => <tr key={e.id}><td className="name-cell">{e.display_name}</td><td>{e.roblox_username}</td><td>{new Date(e.created_at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}</td><td><button className="delete-button" onClick={() => void remove(e.id)}>ลบ</button></td></tr>)}{entries.length === 0 && <tr><td colSpan={4} className="empty-row">ยังไม่มีผู้เข้าร่วม แชร์ลิงก์กิจกรรมเพื่อเริ่มรับรายชื่อ</td></tr>}</tbody></table></div>
         <button className="draw-button" onClick={() => void draw()} disabled={!entries.length}>✦ <span>สุ่มผู้โชคดี</span><small>สุ่ม 1 รายชื่อและนำออกจากคิว</small></button>
-        {winner && <div className="winner-result"><span>🎉 ผู้โชคดีรอบล่าสุด</span><strong>{winner.display_name}</strong><small>ไอดี Roblox: {winner.roblox_username}</small></div>}{message && <p className="notice error">{message}</p>}</section>
-      </div><aside className="panel settings"><div className="eyebrow">SETTINGS</div><h2>ตั้งค่ากิจกรรม</h2><label>ชื่อกิจกรรม<input value={title} maxLength={100} onChange={e => setTitle(e.target.value)} /></label><label className="toggle-row"><span><b>รับรายชื่อ</b><small>ผู้เข้าร่วมลงชื่อได้เมื่อเปิด</small></span><input type="checkbox" checked={open} onChange={e => setOpen(e.target.checked)}/></label><button className="secondary-button" onClick={() => void save()}>บันทึกการตั้งค่า</button><div className="setting-note">หน้า overlay สำหรับ OBS <a href="/stream" target="_blank">/stream ↗</a></div></aside></section>
+        {winner && <div className="winner-result"><span>🎉 ผู้โชคดีรอบล่าสุด</span><strong>{winner.display_name}</strong><small>ไอดี Roblox: {winner.roblox_username}</small></div>}{message && <p className={`notice ${message.startsWith("เริ่มกิจกรรมรอบใหม่") ? "success" : "error"}`}>{message}</p>}</section>
+      </div><aside className="panel settings"><div className="eyebrow">SETTINGS</div><h2>ตั้งค่ากิจกรรม</h2><label>ชื่อกิจกรรม<input value={title} maxLength={100} onChange={e => setTitle(e.target.value)} /></label><label className="toggle-row"><span><b>รับรายชื่อ</b><small>ผู้เข้าร่วมลงชื่อได้เมื่อเปิด</small></span><input type="checkbox" checked={open} onChange={e => setOpen(e.target.checked)}/></label><button className="secondary-button" onClick={() => void save()}>บันทึกการตั้งค่า</button><button className="reset-button" onClick={() => void resetGiveaway()} disabled={resetting}>{resetting ? "กำลังเริ่มใหม่…" : "เริ่มกิจกรรมใหม่"}</button><p className="reset-help">ล้างรายชื่อและผลสุ่มเก่า แล้วเปิดรับรายชื่ออีกครั้ง</p><div className="setting-note">หน้า overlay สำหรับ OBS <a href="/stream" target="_blank">/stream ↗</a></div></aside></section>
     <footer className="admin-footer">Gacha Live · กิจกรรมของคุณในไลฟ์นี้</footer></main>;
 }

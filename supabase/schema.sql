@@ -49,3 +49,4 @@ end;
 $$;
 revoke all on function public.draw_winner() from public, anon, authenticated;
 grant execute on function public.draw_winner() to service_role;
+
