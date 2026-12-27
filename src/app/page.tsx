@@ -48,9 +48,15 @@ export default function JoinPage() {
   }
 
   const canRegister = validLink && session?.connected && status.is_open !== false;
-  return <main className="join-page">
-    <nav className="topbar"><Link className="brand" href="/">✦ GACHA LIVE</Link><Link className="admin-link" href="/admin">หน้าแอดมิน ↗</Link></nav>
-    <section className="join-hero"><div className="eyebrow"><span className="live-dot"/> LIVE GIVEAWAY</div><h1>{status.title}</h1><p>เชื่อมบัญชี YouTube แล้วลงชื่อรับสิทธิ์ลุ้นรางวัล</p><div className="participant-count">👥 <b>{status.count}</b> คนร่วมกิจกรรม</div></section>
+  return <main className="join-page join-page-gacha">
+    <nav className="topbar join-topbar"><Link className="brand" href="/">✦ GACHA <span>LIVE</span></Link><Link className="admin-link" href="/admin">หน้าแอดมิน ↗</Link></nav>
+    <section className="join-hero join-hero-gacha">
+      <div className="hero-mascot"><Image src="/chibi/lightstick.gif" alt="มาสคอต Gacha Live" width={190} height={190} unoptimized /></div>
+      <div className="eyebrow"><span className="live-dot"/> LIVE GIVEAWAY</div>
+      <h1>{status.title}</h1>
+      <p>ยืนยันบัญชี YouTube ก่อนรับสิทธิ์</p>
+      <div className="participant-count">👥 <b>{status.count}</b> คนร่วมกิจกรรม</div>
+    </section>
     <form className="join-card" onSubmit={submit}>
       <div className="form-title"><span>🎟️</span><div><h2>ลงชื่อร่วมสนุก</h2><p>ใช้ชื่อช่อง YouTube ที่เชื่อมต่อเพื่อยืนยันบัญชี</p></div></div>
       {!validLink && <p className="notice error">ลิงก์กิจกรรมไม่ถูกต้องหรือหมดอายุ กรุณาขอลิงก์ใหม่จากแอดมิน</p>}
@@ -59,13 +65,17 @@ export default function JoinPage() {
         <div><small>เชื่อมบัญชี YouTube แล้ว</small><strong>{session.profile.display_name}</strong><span>ใช้ 1 บัญชีได้ 1 สิทธิ์ต่อรอบ</span></div>
         <button type="button" className="account-change" onClick={() => void disconnectYouTube()}>เปลี่ยน</button>
       </div> : <section className="youtube-connect">
-        <p>เข้าสู่ระบบเพื่อยืนยันตัวตนและรับสิทธิ์ครั้งเดียวต่อบัญชีในรอบนี้</p>
-        {session?.configured === false ? <div className="oauth-unconfigured">การเข้าสู่ระบบ YouTube ยังตั้งค่าไม่ครบ</div> : <a className="youtube-login-button" href={`/api/youtube/login?round=${encodeURIComponent(roundToken)}`} aria-disabled={!validLink || status.is_open === false}>▶ <span>เข้าสู่ระบบด้วย YouTube</span></a>}
+        {session?.configured === false ? <>
+          <div className="oauth-unconfigured"><strong>ยังเชื่อมต่อ YouTube ไม่ได้</strong><span>ระบบยังตั้งค่าการเข้าสู่ระบบไม่ครบ</span></div>
+        </> : <>
+          <a className="youtube-login-button" href={`/api/youtube/login?round=${encodeURIComponent(roundToken)}`} aria-disabled={!validLink || status.is_open === false}><span className="youtube-play-icon">▶</span><span>เข้าสู่ระบบด้วยบัญชี YouTube</span></a>
+          <div className="one-account-badge"><span>✓</span> หนึ่งบัญชี YouTube รับได้ 1 สิทธิ์ต่อรอบ</div>
+        </>}
       </section>}
-      <label>ไอดี Roblox<input required minLength={3} maxLength={20} value={roblox} onChange={e => setRoblox(e.target.value)} placeholder="เช่น Mali_Star" autoCapitalize="none" disabled={!canRegister} /></label>
+      <label>ไอดี Roblox<input required minLength={3} maxLength={20} value={roblox} onChange={e => setRoblox(e.target.value)} placeholder="กรอกไอดี Roblox" autoCapitalize="none" disabled={!canRegister} /></label>
       <button className="primary-button" disabled={busy || !canRegister}>{busy ? "กำลังบันทึก…" : status.is_open === false ? "ปิดรับรายชื่อแล้ว" : "🎁  เข้าร่วมกิจกรรม"}</button>
       {message && <p className={`notice ${message.includes("สำเร็จ") ? "success" : "error"}`}>{message}</p>}
-      <p className="form-foot">หนึ่งบัญชี YouTube และหนึ่งอุปกรณ์ลงทะเบียนได้ครั้งเดียวต่อรอบ</p>
+      <p className="form-foot">หลังเข้าสู่ระบบ กรอกไอดี Roblox เพื่อรับสิทธิ์</p>
     </form>
     <div className="signup-decor"><Image src="/chibi/walk.gif" alt="" width={146} height={146} unoptimized aria-hidden="true" /></div>
     <section className="prize-peek"><span>ตัวอย่างของรางวัลในกิจกรรม</span><div><Image src="/prizes/soul-king.png" width={90} height={90} unoptimized alt="การ์ดตัวละคร"/><Image src="/prizes/chain-item.png" width={90} height={90} unoptimized alt="ไอเทมในเกม"/><Image src="/prizes/rare-characters.png" width={160} height={90} unoptimized alt="การ์ดตัวละครหายาก"/></div></section>
