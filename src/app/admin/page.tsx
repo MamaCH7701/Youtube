@@ -15,7 +15,18 @@ export default function AdminPage() {
     if (r.ok) { const d = await r.json(); setEntries(d.entries); setTitle(d.setting?.title || "กิจกรรมแจกของในไลฟ์"); setOpen(d.setting?.is_open ?? true); setRoundToken(d.setting?.round_token || ""); setLogged(true); return true; }
     setLogged(false); return false;
   }, []);
+  const refreshEntries = useCallback(async () => {
+    try {
+      const r = await fetch("/api/admin/entries", { cache: "no-store" });
+      if (r.ok) { const d = await r.json(); setEntries(d.entries); }
+    } catch {}
+  }, []);
   useEffect(() => { setOrigin(window.location.origin); void load(); }, [load]);
+  useEffect(() => {
+    if (!logged) return;
+    const id = window.setInterval(() => void refreshEntries(), 2000);
+    return () => window.clearInterval(id);
+  }, [logged, refreshEntries]);
   async function login(e: FormEvent) { e.preventDefault(); setMessage(""); const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) }); const data = await r.json().catch(() => ({})); if (r.ok) { setPassword(""); await load(); } else setMessage(data.error || "เข้าสู่ระบบไม่สำเร็จ"); }
   async function save() { const r = await fetch("/api/admin/entries", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, is_open: open }) }); setMessage(r.ok ? "บันทึกการตั้งค่าแล้ว" : "บันทึกไม่สำเร็จ"); }
   async function draw() { setWinner(null); setMessage(""); const r = await fetch("/api/admin/draw", { method: "POST" }); const d = await r.json(); if (!r.ok) setMessage(d.error); else { setWinner(d.winner); await load(); } }
@@ -41,7 +52,7 @@ export default function AdminPage() {
   return <main className="admin-page"><header className="admin-top"><Link className="brand" href="/">✦ GACHA LIVE <span>ADMIN</span></Link><div className="admin-actions"><a className="stream-link" href="/stream" target="_blank">เปิดหน้าสตรีม ↗</a><button className="quiet-button" onClick={logout}>ออกจากระบบ</button></div></header>
     <section className="admin-heading"><div><div className="eyebrow">GIVEAWAY CONTROL ROOM</div><h1>จัดการกิจกรรม</h1><p>จัดรายชื่อ ตั้งค่ากิจกรรม และสุ่มผู้โชคดี</p></div><span className={`state-pill ${open ? "is-open" : "is-closed"}`}><span/> {open ? "เปิดรับรายชื่อ" : "ปิดรับรายชื่อ"}</span></section>
       <section className="admin-grid"><div className="admin-main"><div className="stats"><article className="stat-card"><span>ผู้เข้าร่วมทั้งหมด</span><strong>{entries.length}</strong><small>รายชื่อในกิจกรรม</small></article><article className="stat-card"><span>ลิงก์ผู้เข้าร่วมรอบนี้</span><strong className="link-value">{origin}/?round={roundToken || "…"}</strong><button className="refresh-button" onClick={() => void copyJoinLink()} disabled={!roundToken}>คัดลอกลิงก์</button><small>กดเริ่มกิจกรรมใหม่แล้วลิงก์จะเปลี่ยน</small></article></div>
-      <section className="panel"><div className="panel-head"><div><h2>รายชื่อผู้เข้าร่วม</h2><p>สุ่มแล้วชื่อผู้โชคดีจะถูกนำออกจากรายชื่อ</p></div><button className="refresh-button" onClick={() => void load()}>↻ รีเฟรช</button></div>
+      <section className="panel"><div className="panel-head"><div><h2>รายชื่อผู้เข้าร่วม</h2><p>รายชื่อใหม่อัปเดตอัตโนมัติ · สุ่มแล้วชื่อผู้โชคดีจะถูกนำออกจากรายชื่อ</p></div><button className="refresh-button" onClick={() => void load()}>↻ รีเฟรช</button></div>
         <div className="table-wrap"><table><thead><tr><th>ชื่อที่แสดง</th><th>ไอดี Roblox</th><th>เข้าร่วมเมื่อ</th><th/></tr></thead><tbody>{entries.map(e => <tr key={e.id}><td className="name-cell">{e.display_name}</td><td>{e.roblox_username}</td><td>{new Date(e.created_at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}</td><td><button className="delete-button" onClick={() => void remove(e.id)}>ลบ</button></td></tr>)}{entries.length === 0 && <tr><td colSpan={4} className="empty-row">ยังไม่มีผู้เข้าร่วม แชร์ลิงก์กิจกรรมเพื่อเริ่มรับรายชื่อ</td></tr>}</tbody></table></div>
         <button className="draw-button" onClick={() => void draw()} disabled={!entries.length}>✦ <span>สุ่มผู้โชคดี</span><small>สุ่ม 1 รายชื่อและนำออกจากคิว</small></button>
         {winner && <div className="winner-result"><span>🎉 ผู้โชคดีรอบล่าสุด</span><strong>{winner.display_name}</strong><small>ไอดี Roblox: {winner.roblox_username}</small></div>}{message && <p className={`notice ${message.startsWith("เริ่มกิจกรรมรอบใหม่") || message.startsWith("คัดลอกลิงก์") ? "success" : "error"}`}>{message}</p>}</section>
