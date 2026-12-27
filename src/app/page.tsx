@@ -8,13 +8,6 @@ import Image from "next/image";
 type Status = { title: string; is_open?: boolean; count: number };
 type JoinResult = { display_name?: string; roblox_username?: string } | null;
 
-const prizes = [
-  ["Soul King", "rare-characters", "king"],
-  ["Number One Hero", "rare-characters", "hero"],
-  ["Glacier Leash", "chain-item", "chain"],
-  ["Staff of Seven Jewels", "soul-king", "staff"],
-  ["Fused Devil Scythe", "soul-king", "scythe"],
-];
 export default function JoinPage() {
   const [status, setStatus] = useState<Status>({ title: "กิจกรรมแจกของในไลฟ์", count: 0 });
   const [roblox, setRoblox] = useState("");
@@ -82,7 +75,7 @@ export default function JoinPage() {
     </header>
     <div className={styles.grid}>
       <section className={styles.cover}>
-        <Image src="/whale.webp" alt="" fill priority unoptimized />
+        <Image src="/mamach-ocean.webp" alt="" fill priority unoptimized />
         <div className={styles.live}><i/> LIVE GIVEAWAY</div>
         <div className={styles.title}>
           <h1>{status.title}</h1>
@@ -108,10 +101,6 @@ export default function JoinPage() {
         </>}
         {message && <p className={styles.warning} role="alert">{message}</p>}
       </form>
-      <section className={styles.loot}>
-        <h2><span>✦</span> ตัวอย่างของรางวัล</h2>
-        <div>{prizes.map(([name,file,key])=><div key={key} title={name} role="img" aria-label={name} className={styles[key]} style={{backgroundImage:"url(/prizes/"+file+".png)"}}/>)}</div>
-      </section>
     </div>
     <footer><span>MamaCH · Gacha Live</span><Link href="/admin">สำหรับแอดมิน ↗</Link></footer>
     <dialog ref={help} className={styles.modal} aria-labelledby="instructions">
