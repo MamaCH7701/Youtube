@@ -8,8 +8,39 @@ export default function StreamPage() {
   const [winner, setWinner] = useState<Reveal>(null);
   useEffect(() => {
     let active = true;
-    const update = async () => { try { const r = await fetch("/api/stream", { cache: "no-store" }); const d = await r.json(); if (!active) return; setWinner(d.winner); } catch {} };
-    void update(); const id = window.setInterval(update, 2500); return () => { active = false; window.clearInterval(id); };
+    let currentWinnerKey: string | null = null;
+    let hideTimer: number | undefined;
+    const update = async () => {
+      try {
+        const r = await fetch("/api/stream", { cache: "no-store" });
+        const d = await r.json();
+        if (!active) return;
+        const nextWinner: Reveal = d.winner ?? null;
+        const nextKey = nextWinner ? `${nextWinner.created_at}:${nextWinner.roblox_username}` : null;
+        if (nextKey === currentWinnerKey) return;
+        currentWinnerKey = nextKey;
+        if (hideTimer !== undefined) window.clearTimeout(hideTimer);
+        if (!nextWinner) {
+          setWinner(null);
+          return;
+        }
+        const drawnAt = Date.parse(nextWinner.created_at);
+        const remaining = Number.isFinite(drawnAt) ? 10_000 - (Date.now() - drawnAt) : 10_000;
+        if (remaining <= 0) {
+          setWinner(null);
+          return;
+        }
+        setWinner(nextWinner);
+        hideTimer = window.setTimeout(() => setWinner(null), remaining);
+      } catch {}
+    };
+    void update();
+    const id = window.setInterval(update, 2500);
+    return () => {
+      active = false;
+      window.clearInterval(id);
+      if (hideTimer !== undefined) window.clearTimeout(hideTimer);
+    };
   }, []);
   return <main className={`stream-screen ${winner ? "has-winner" : "waiting"}`}>
     <div className="machine-scene"><div className="machine-glow"/><div className="spark s1">✦</div><div className="spark s2">✧</div><div className="spark s3">✦</div><div className="machine"><div className="machine-top">GACHA <span>✦</span></div><div className="machine-globe"><div className="ball ball-a"/><div className="ball ball-b"/><div className="ball ball-c"/><div className="ball ball-d"/><div className="ball ball-e"/><div className="ball ball-f"/><div className="ball ball-g"/></div><div className="machine-base"><div className="machine-knob"/><div className="machine-slot"/></div></div>
