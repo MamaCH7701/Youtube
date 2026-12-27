@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { readYouTubeIdentity } from "@/lib/youtube-auth";
 
 export async function POST(request: Request) {
   if (!db) return NextResponse.json({ error: "ระบบยังไม่ได้ตั้งค่าฐานข้อมูล" }, { status: 503 });
   const body = await request.json().catch(() => null);
+  const display_name = String(body?.display_name ?? "").trim();
   const roblox_username = String(body?.roblox_username ?? "").trim();
   const round_token = String(body?.round_token ?? "");
+  if (display_name.length < 2 || display_name.length > 100) return NextResponse.json({ error: "ชื่อที่แสดงต้องมี 2–100 ตัวอักษร" }, { status: 400 });
   if (!/^[A-Za-z0-9_]{3,20}$/.test(roblox_username)) return NextResponse.json({ error: "ไอดี Roblox ต้องมี 3–20 ตัวอักษร (A-Z, 0-9 หรือ _)" }, { status: 400 });
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(round_token)) {
     return NextResponse.json({ error: "ลิงก์กิจกรรมไม่ถูกต้องหรือหมดอายุ กรุณาขอลิงก์ใหม่จากแอดมิน" }, { status: 410 });
@@ -22,14 +23,6 @@ export async function POST(request: Request) {
   if (setting.round_token !== round_token) return NextResponse.json({ error: "ลิงก์กิจกรรมรอบเก่าหมดอายุ กรุณาขอลิงก์ใหม่จากแอดมิน" }, { status: 410 });
   if (!setting.is_open) return NextResponse.json({ error: "กิจกรรมปิดรับรายชื่อแล้ว" }, { status: 403 });
 
-  const identity = readYouTubeIdentity((await cookies()).get("gacha_youtube_identity")?.value);
-  if (!identity || identity.round_token !== round_token) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบด้วย YouTube ก่อนลงชื่อ" }, { status: 401 });
-  const channelName = identity.display_name.trim().slice(0, 100);
-  if (channelName.length < 2) return NextResponse.json({ error: "ชื่อช่อง YouTube ใช้ไม่ได้ กรุณาเชื่อมบัญชีใหม่" }, { status: 400 });
-  const { data: previousChannelWinner, error: channelWinnerError } = await db.from("draws").select("id").eq("youtube_channel_id", identity.channel_id).limit(1).maybeSingle();
-  if (channelWinnerError) return NextResponse.json({ error: "ตรวจสอบบัญชี YouTube ไม่สำเร็จ" }, { status: 500 });
-  if (previousChannelWinner) return NextResponse.json({ error: "บัญชี YouTube นี้ถูกรางวัลไปแล้วในรอบนี้" }, { status: 409 });
-
   const cookieStore = await cookies();
   const cookieValue = cookieStore.get("gacha_device_id")?.value;
   const deviceId = cookieValue && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(cookieValue)
@@ -40,15 +33,11 @@ export async function POST(request: Request) {
   if (deviceError) return NextResponse.json({ error: "บันทึกอุปกรณ์ไม่สำเร็จ กรุณาลองใหม่" }, { status: 500 });
 
   const { data: insertedEntry, error } = await db.from("entries").insert({
-    display_name: channelName,
+    display_name,
     roblox_username,
-    youtube_channel_id: identity.channel_id,
-    youtube_display_name: channelName,
-    youtube_avatar_url: identity.avatar_url,
   }).select("id").single();
   if (error) {
     await db.from("device_registrations").delete().eq("device_id", deviceId).eq("round_token", round_token);
-    if (error.code === "23505" && error.message.includes("entries_youtube_channel_unique")) return NextResponse.json({ error: "บัญชี YouTube นี้ลงชื่อกิจกรรมรอบนี้แล้ว" }, { status: 409 });
     if (error.code === "23505") return NextResponse.json({ error: "ไอดี Roblox นี้ลงชื่อแล้ว" }, { status: 409 });
     return NextResponse.json({ error: "บันทึกรายชื่อไม่สำเร็จ" }, { status: 500 });
   }

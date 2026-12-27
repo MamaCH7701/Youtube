@@ -1,19 +1,29 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useRef, useEffect, useState } from "react";
+import styles from "./join.module.css";
 import Link from "next/link";
 import Image from "next/image";
 
 type Status = { title: string; is_open?: boolean; count: number };
-type YouTubeProfile = { channel_id: string; display_name: string; avatar_url: string };
-type YouTubeSession = { configured: boolean; connected: boolean; profile?: YouTubeProfile };
+type JoinResult = { display_name?: string; roblox_username?: string } | null;
 
+const prizes = [
+  ["Soul King", "rare-characters", "king"],
+  ["Number One Hero", "rare-characters", "hero"],
+  ["Glacier Leash", "chain-item", "chain"],
+  ["Staff of Seven Jewels", "soul-king", "staff"],
+  ["Fused Devil Scythe", "soul-king", "scythe"],
+];
 export default function JoinPage() {
   const [status, setStatus] = useState<Status>({ title: "กิจกรรมแจกของในไลฟ์", count: 0 });
   const [roblox, setRoblox] = useState("");
   const [roundToken, setRoundToken] = useState("");
-  const [validLink, setValidLink] = useState(false);
-  const [session, setSession] = useState<YouTubeSession | null>(null);
+  const [validLink, setValidLink] = useState<boolean | null>(null);
+  const [displayName, setDisplayName] = useState("");
+  const [joined, setJoined] = useState<JoinResult>(null);
+  const help = useRef<HTMLDialogElement>(null);
+  const [checkedDevice, setCheckedDevice] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -25,60 +35,89 @@ export default function JoinPage() {
     setValidLink(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token));
     if (error) setMessage(error);
     fetch("/api/stream").then(r => r.json()).then(s => setStatus(s)).catch(() => {});
-    fetch(`/api/youtube/session?round=${encodeURIComponent(token)}`, { cache: "no-store" })
-      .then(r => r.json()).then(s => setSession(s)).catch(() => setSession({ configured: false, connected: false }));
+    if (!token) { setCheckedDevice(true); return; }
+    fetch(`/api/join/status?round=${encodeURIComponent(token)}`, { cache: "no-store" })
+      .then(async r => {
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || "ตรวจสอบสถานะอุปกรณ์ไม่สำเร็จ");
+        if (data.registered) setJoined({});
+        setCheckedDevice(true);
+      })
+      .catch(err => { setMessage(err instanceof Error ? err.message : "ตรวจสอบสถานะอุปกรณ์ไม่สำเร็จ"); setCheckedDevice(true); });
   }, []);
 
   async function submit(e: FormEvent) {
-    e.preventDefault(); setMessage(""); setBusy(true);
+    e.preventDefault();
+    if (!canRegister) return;
+    setMessage(""); setBusy(true);
     try {
-      const r = await fetch("/api/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ roblox_username: roblox, round_token: roundToken }) });
+      const r = await fetch("/api/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ display_name: displayName, roblox_username: roblox, round_token: roundToken }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "ลงชื่อไม่สำเร็จ");
-      setMessage("ลงชื่อสำเร็จ! ขอให้โชคดีนะ 🎉"); setRoblox("");
+      setJoined({ display_name: displayName.trim(), roblox_username: roblox.trim() });
       setStatus({ ...status, count: status.count + 1 });
     } catch (err) { setMessage(err instanceof Error ? err.message : "เกิดข้อผิดพลาด"); }
     finally { setBusy(false); }
   }
 
-  async function disconnectYouTube() {
-    await fetch("/api/youtube/logout", { method: "POST" });
-    setSession(session ? { ...session, connected: false, profile: undefined } : null);
-    setMessage("ออกจากบัญชี YouTube แล้ว");
-  }
 
-  const canRegister = validLink && session?.connected && status.is_open !== false;
-  return <main className="join-page join-page-gacha">
-    <nav className="topbar join-topbar"><Link className="brand" href="/">✦ GACHA <span>LIVE</span></Link><Link className="admin-link" href="/admin">หน้าแอดมิน ↗</Link></nav>
-    <section className="join-hero join-hero-gacha">
-      <div className="hero-mascot"><Image src="/chibi/lightstick.gif" alt="มาสคอต Gacha Live" width={190} height={190} unoptimized /></div>
-      <div className="eyebrow"><span className="live-dot"/> LIVE GIVEAWAY</div>
-      <h1>{status.title}</h1>
-      <p>ยืนยันบัญชี YouTube ก่อนรับสิทธิ์</p>
-      <div className="participant-count">👥 <b>{status.count}</b> คนร่วมกิจกรรม</div>
-    </section>
-    <form className="join-card" onSubmit={submit}>
-      <div className="form-title"><span>🎟️</span><div><h2>ลงชื่อร่วมสนุก</h2><p>ใช้ชื่อช่อง YouTube ที่เชื่อมต่อเพื่อยืนยันบัญชี</p></div></div>
-      {!validLink && <p className="notice error">ลิงก์กิจกรรมไม่ถูกต้องหรือหมดอายุ กรุณาขอลิงก์ใหม่จากแอดมิน</p>}
-      {session?.connected && session.profile ? <div className="youtube-profile">
-        <Image src={session.profile.avatar_url} width={52} height={52} unoptimized alt="รูปโปรไฟล์ YouTube" referrerPolicy="no-referrer" />
-        <div><small>เชื่อมบัญชี YouTube แล้ว</small><strong>{session.profile.display_name}</strong><span>ใช้ 1 บัญชีได้ 1 สิทธิ์ต่อรอบ</span></div>
-        <button type="button" className="account-change" onClick={() => void disconnectYouTube()}>เปลี่ยน</button>
-      </div> : <section className="youtube-connect">
-        {session?.configured === false ? <>
-          <div className="oauth-unconfigured"><strong>ยังเชื่อมต่อ YouTube ไม่ได้</strong><span>ระบบยังตั้งค่าการเข้าสู่ระบบไม่ครบ</span></div>
-        </> : <>
-          <a className="youtube-login-button" href={`/api/youtube/login?round=${encodeURIComponent(roundToken)}`} aria-disabled={!validLink || status.is_open === false}><span className="youtube-play-icon">▶</span><span>เข้าสู่ระบบด้วยบัญชี YouTube</span></a>
-          <div className="one-account-badge"><span>✓</span> หนึ่งบัญชี YouTube รับได้ 1 สิทธิ์ต่อรอบ</div>
+
+  const blocked = validLink === false ? "เปิดลิงก์กิจกรรมล่าสุดจากแชตในไลฟ์เพื่อเข้าร่วม"
+    : status.is_open === false ? "รอบนี้ปิดรับรายชื่อแล้ว"
+    : !checkedDevice ? "กำลังตรวจสอบอุปกรณ์…" : "";
+  const canRegister = validLink && !blocked && checkedDevice && !busy && !joined;
+
+  return <main className={styles.page}>
+    <header className={styles.bar}>
+      <div className={styles.brand}>
+        <svg viewBox="0 0 56 46" width="51" fill="none" aria-hidden="true">
+          <path d="M3 27C3 8 29 5 37 23Q41 31 45 24Q40 22 41 15Q49 15 50 20L55 18Q56 26 50 28C45 49 3 50 3 27Z" fill="#168cff"/>
+          <path d="M6 31Q18 37 36 34Q17 47 6 31" fill="#c2faff"/>
+          <circle cx="15" cy="24" r="2.5" fill="#082c60"/>
+          <path d="M20 7L16 4M26 7L29 2" stroke="#16bdea" strokeWidth="4" strokeLinecap="round"/>
+        </svg>
+        Mama<span>CH</span>
+      </div>
+      <button className={styles.help} onClick={() => help.current?.showModal()}><b>?</b> วิธีเข้าร่วม</button>
+    </header>
+    <div className={styles.grid}>
+      <section className={styles.cover}>
+        <Image src="/whale.webp" alt="" fill priority unoptimized />
+        <div className={styles.live}><i/> LIVE GIVEAWAY</div>
+        <div className={styles.title}>
+          <h1>{status.title}</h1>
+          <div><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4q6 3 0 7M18 14q5 1 4 7"/></svg> ผู้เข้าร่วม <strong>{status.count.toLocaleString("th-TH")}</strong> คน</div>
+        </div>
+      </section>
+      <form className={styles.card} onSubmit={submit}>
+        <div className={styles.heading}><span aria-hidden="true">🎟️</span><div><h2>ลงชื่อร่วมกิจกรรม</h2><small>อุปกรณ์นี้ลงชื่อได้ 1 ครั้งต่อรอบ</small></div></div>
+        {joined ? <div className={styles.success} role="status">
+          <Image src="/chibi/spin-peace.gif" width={142} height={142} unoptimized alt=""/>
+          <h2>{joined.roblox_username ? "ลงชื่อสำเร็จแล้ว!" : "อุปกรณ์นี้ลงทะเบียนแล้ว"}</h2>
+          {joined.display_name && <strong>{joined.display_name}</strong>}
+          {joined.roblox_username && <strong>@{joined.roblox_username}</strong>}
+          <p>{joined.roblox_username ? "รอฟังผลในไลฟ์ได้เลย ขอให้โชคดีนะ" : "ลิงก์รอบนี้ส่งหรือแก้ไขข้อมูลซ้ำไม่ได้ รอรับลิงก์รอบใหม่หลังแอดมินรีเซ็ต"}</p>
+        </div> : <>
+          <h3><b>1</b><label htmlFor="display-name">ชื่อที่แสดง</label></h3>
+          {blocked && <p className={styles.warning} role="status">{blocked}</p>}
+          <div className={styles.input}><span>ชื่อ</span><input id="display-name" required minLength={2} maxLength={100} value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="กรอกชื่อที่ต้องการให้แสดง" disabled={!canRegister} /></div>
+          <h3><b>2</b><label htmlFor="roblox">ไอดี Roblox</label></h3>
+          <div className={styles.input}><span>@</span><input id="roblox" required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" title="ใช้ตัวอักษรอังกฤษ ตัวเลข หรือ _ รวม 3–20 ตัว" value={roblox} onChange={e=>setRoblox(e.target.value)} placeholder="กรอกชื่อผู้ใช้ Roblox" autoCapitalize="none" spellCheck={false} disabled={!canRegister} aria-describedby="hint"/></div>
+          <small id="hint">ใช้ Username ที่ขึ้นต้นด้วย @ กรอกเฉพาะชื่อหลัง @</small>
+          <button className={styles.submit} disabled={!canRegister || displayName.trim().length < 2 || roblox.length < 3}>{busy ? "กำลังดำเนินการ…" : status.is_open === false ? "ปิดรับรายชื่อแล้ว" : "ยืนยันการลงชื่อ"} <span>→</span></button>
         </>}
-      </section>}
-      <label>ไอดี Roblox<input required minLength={3} maxLength={20} value={roblox} onChange={e => setRoblox(e.target.value)} placeholder="กรอกไอดี Roblox" autoCapitalize="none" disabled={!canRegister} /></label>
-      <button className="primary-button" disabled={busy || !canRegister}>{busy ? "กำลังบันทึก…" : status.is_open === false ? "ปิดรับรายชื่อแล้ว" : "🎁  เข้าร่วมกิจกรรม"}</button>
-      {message && <p className={`notice ${message.includes("สำเร็จ") ? "success" : "error"}`}>{message}</p>}
-      <p className="form-foot">หลังเข้าสู่ระบบ กรอกไอดี Roblox เพื่อรับสิทธิ์</p>
-    </form>
-    <div className="signup-decor"><Image src="/chibi/walk.gif" alt="" width={146} height={146} unoptimized aria-hidden="true" /></div>
-    <section className="prize-peek"><span>ตัวอย่างของรางวัลในกิจกรรม</span><div><Image src="/prizes/soul-king.png" width={90} height={90} unoptimized alt="การ์ดตัวละคร"/><Image src="/prizes/chain-item.png" width={90} height={90} unoptimized alt="ไอเทมในเกม"/><Image src="/prizes/rare-characters.png" width={160} height={90} unoptimized alt="การ์ดตัวละครหายาก"/></div></section>
-    <footer>โชคดีนะ แล้วเจอกันตอนประกาศผล ✨</footer>
+        {message && <p className={styles.warning} role="alert">{message}</p>}
+      </form>
+      <section className={styles.loot}>
+        <h2><span>✦</span> ตัวอย่างของรางวัล</h2>
+        <div>{prizes.map(([name,file,key])=><div key={key} title={name} role="img" aria-label={name} className={styles[key]} style={{backgroundImage:"url(/prizes/"+file+".png)"}}/>)}</div>
+      </section>
+    </div>
+    <footer><span>MamaCH · Gacha Live</span><Link href="/admin">สำหรับแอดมิน ↗</Link></footer>
+    <dialog ref={help} className={styles.modal} aria-labelledby="instructions">
+      <h2 id="instructions">วิธีเข้าร่วมกิจกรรม</h2>
+      <ol><li>เปิดลิงก์รอบปัจจุบันจากแชตในไลฟ์ MamaCH</li><li>กรอกชื่อที่แสดงและไอดี Roblox แล้วกดยืนยัน</li><li>อุปกรณ์นี้ส่งหรือแก้ไขข้อมูลซ้ำไม่ได้ในรอบเดิม</li><li>หลังแอดมินรีเซ็ต ให้ใช้ลิงก์รอบใหม่เพื่อลงชื่ออีกครั้ง</li></ol>
+      <button className={styles.submit} onClick={()=>help.current?.close()}>เข้าใจแล้ว</button>
+    </dialog>
   </main>;
 }
