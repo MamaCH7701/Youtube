@@ -6,3 +6,8 @@
 @media(max-width:760px){.join-page{padding:0 18px 20px}.topbar,.admin-top{height:62px}.join-hero{padding:32px 0 18px}.join-card{padding:22px 19px}.admin-page{padding:0 14px 18px}.admin-grid{grid-template-columns:1fr}.admin-heading{margin-top:25px}.settings{order:-1}.admin-actions{gap:8px}.stream-link{font-size:10px}.admin-heading h1{font-size:26px}.stats{gap:8px}.stat-card{padding:13px}.admin-grid{gap:12px}.stream-screen{min-height:520px;padding:22px 12px}.stream-top{left:16px;right:16px;top:16px}.stream-copy{margin-top:54px}.machine{transform:scale(.82);transform-origin:bottom center;bottom:-100px}.machine-scene{inset:155px 0 36px}.reveal-content{top:43%}.winner-name{font-size:clamp(39px,11vw,68px)}.winner-id{font-size:11px}.s1{left:12%;top:37%}.s2{left:82%;top:48%}.s3{left:80%;top:20%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
 .reset-button{width:100%;height:40px;margin-top:10px;border:1px solid #efc9c6;border-radius:10px;background:#fff7f6;color:#bd4943;font-family:Kanit,sans-serif;font-size:14px;font-weight:600}.reset-button:disabled{opacity:.6;cursor:default}.reset-help{margin:6px 0 0;font-size:10px;line-height:1.5;color:#97939e}
+html,body{background:transparent!important}
+.stream-screen{height:100vh;min-height:0;padding:0;background:transparent!important;color:#fff}
+.stream-top,.stream-copy,.stream-foot{display:none!important}
+.machine-scene{inset:0}
+@media(max-width:760px){.stream-screen{min-height:0;padding:0}.machine-scene{inset:0}.machine{bottom:-100px}}
