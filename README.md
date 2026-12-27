@@ -6,7 +6,7 @@
 
 1. ติดตั้ง Node.js 20.9 ขึ้นไป แล้วรัน `npm install` และ `npm run dev`.
 2. สร้าง Supabase project แล้วเปิด SQL Editor รันไฟล์ `supabase/schema.sql`.
-3. คัดลอก `.env.example` เป็น `.env.local` แล้วกำหนด `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD` (รหัสยาว) และ `ADMIN_SESSION_SECRET` (สุ่มอย่างน้อย 32 ตัวอักษร). เก็บ service role key ไว้ฝั่งเซิร์ฟเวอร์เท่านั้น.
+3. คัดลอก `.env.example` เป็น `.env.local` แล้วกำหนด `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` และ `ADMIN_PASSWORD` (รหัสยาว). `ADMIN_SESSION_SECRET` เป็นตัวเลือก; ถ้าไม่กำหนด ระบบใช้ Supabase service key สำหรับเซ็น admin session. เก็บ service role key ไว้ฝั่งเซิร์ฟเวอร์เท่านั้น.
 4. เปิด `http://localhost:3000/admin` เพื่อล็อกอิน แล้วแชร์ URL หน้าแรกให้ผู้เข้าร่วม. ใช้ `/stream` เป็น Browser Source ใน OBS.
 
 ## Deploy บน Vercel

@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 
 const cookieName = "gacha_admin";
 function signature(payload: string) {
-  return createHmac("sha256", process.env.ADMIN_SESSION_SECRET || "missing-secret").update(payload).digest("hex");
+  const secret = process.env.ADMIN_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || "missing-secret";
+  return createHmac("sha256", secret).update(payload).digest("hex");
 }
 
 export function validPassword(password: string) {
@@ -13,7 +14,8 @@ export function validPassword(password: string) {
 }
 
 export function adminConfigReady() {
-  return Boolean(process.env.ADMIN_PASSWORD && (process.env.ADMIN_SESSION_SECRET?.length ?? 0) >= 32);
+  const signingKey = process.env.ADMIN_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  return Boolean(process.env.ADMIN_PASSWORD && signingKey);
 }
 
 export async function isAdmin() {
