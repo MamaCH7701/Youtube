@@ -15,7 +15,7 @@ export default function AdminPage() {
     setLogged(false); return false;
   }, []);
   useEffect(() => { setOrigin(window.location.origin); void load(); }, [load]);
-  async function login(e: FormEvent) { e.preventDefault(); const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) }); if (r.ok) { setPassword(""); await load(); } else setMessage("รหัสผ่านไม่ถูกต้อง"); }
+  async function login(e: FormEvent) { e.preventDefault(); setMessage(""); const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) }); const data = await r.json().catch(() => ({})); if (r.ok) { setPassword(""); await load(); } else setMessage(data.error || "เข้าสู่ระบบไม่สำเร็จ"); }
   async function save() { const r = await fetch("/api/admin/entries", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, is_open: open }) }); setMessage(r.ok ? "บันทึกการตั้งค่าแล้ว" : "บันทึกไม่สำเร็จ"); }
   async function draw() { setWinner(null); setMessage(""); const r = await fetch("/api/admin/draw", { method: "POST" }); const d = await r.json(); if (!r.ok) setMessage(d.error); else { setWinner(d.winner); await load(); } }
   async function remove(id: string) { await fetch(`/api/admin/entries/${id}`, { method: "DELETE" }); await load(); }

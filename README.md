@@ -13,6 +13,6 @@
 
 Import repository นี้ใน Vercel, เพิ่ม environment variables ชุดเดียวกับ `.env.local` ใน Project Settings และ Deploy. อย่า commit `.env.local` หรือ service role key. Supabase รับรองข้อมูลไว้ด้วย Postgres และ RLS; route handlers ใช้ service role เฉพาะฝั่งเซิร์ฟเวอร์.
 
-## ขอบเขตการตรวจเงื่อนไข
+## การเข้าร่วมกิจกรรม
 
-เช็กบ็อกซ์ติดตามช่อง/กดไลก์/รับชมไลฟ์เป็นการยืนยันด้วยตนเอง เว็บนี้ยังไม่ตรวจสถานะ YouTube หรือ Roblox ผ่าน API.
+ผู้เข้าร่วมกรอกชื่อที่แสดงและไอดี Roblox เพื่อส่งรายชื่อ ระบบไม่ได้ตรวจสถานะการติดตาม กดไลก์ หรือรับชมไลฟ์ผ่าน API.
