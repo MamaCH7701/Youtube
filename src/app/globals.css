@@ -11,3 +11,20 @@ html,body{background:transparent!important}
 .stream-top,.stream-copy,.stream-foot{display:none!important}
 .machine-scene{inset:0}
 @media(max-width:760px){.stream-screen{min-height:0;padding:0}.machine-scene{inset:0}.machine{bottom:-100px}}
+.youtube-connect{margin:16px 0 20px;padding:16px;border:1px solid #f0d7df;border-radius:14px;background:#fffafa;text-align:center}
+.youtube-connect p{margin:0 0 13px;color:#817784;font-size:12px;line-height:1.6}
+.youtube-login-button{display:flex;align-items:center;justify-content:center;gap:11px;min-height:49px;padding:0 15px;border-radius:10px;background:#ed1f32;color:#fff;font-family:'Kanit';font-size:16px;font-weight:700;box-shadow:0 6px 14px #ed1f3222}
+.youtube-login-button[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.youtube-login-button:first-letter{font-size:20px}
+.oauth-unconfigured{padding:10px;border-radius:9px;background:#fff3e7;color:#9e5c19;font-size:12px}
+.youtube-profile{display:flex;align-items:center;gap:12px;margin:16px 0 20px;padding:12px;border:1px solid #cdebd9;border-radius:14px;background:#f4fcf7;text-align:left}
+.youtube-profile>img{width:52px;height:52px;flex:none;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 7px #152a1f18}
+.youtube-profile>div{min-width:0;flex:1}.youtube-profile small,.youtube-profile strong,.youtube-profile span{display:block}.youtube-profile small{color:#42815e;font-size:10px}.youtube-profile strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#2a3d32;font-size:14px}.youtube-profile span{color:#8a948e;font-size:10px}.account-change{border:0;background:transparent;color:#658271;font-size:11px}
+.admin-youtube-account{display:flex;align-items:center;gap:8px;max-width:280px}.admin-youtube-account img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}.admin-youtube-account>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reveal-content.winner-reveal{width:min(460px,90vw);text-shadow:none;top:43%}
+.winner-card{padding:19px 22px 14px;border:2px solid #5b4772;border-radius:18px;background:linear-gradient(145deg,#fffdf7,#f3ebff 58%,#fff4d8);box-shadow:0 10px 38px #38274740,0 0 22px #ffd46955;color:#302338}
+.winner-card .rare-tag{color:#886d9d}.winner-card .winner-label{margin:9px auto 8px}.winner-avatar-wrap{position:relative;width:86px;height:86px;margin:7px auto 7px}.winner-avatar{display:block;width:86px;height:86px;object-fit:cover;border:3px solid #4e3a64;border-radius:50%;background:#eee7fa}.winner-avatar.fallback{display:grid;place-items:center;color:#85719a;font-size:38px;font-weight:800;background:linear-gradient(145deg,#fff,#e7dcfa)}.winner-youtube-mark{position:absolute;right:-6px;bottom:-2px;width:34px;height:25px;display:grid;place-items:center;border:2px solid white;border-radius:8px;background:#ed1f32;color:#fff;font-size:12px}.winner-source{color:#8e789a;font-size:10px}.winner-card .winner-name{margin-top:3px;padding:2px 4px;color:#302338;-webkit-text-stroke:0;text-shadow:none;font-size:clamp(24px,3vw,36px);overflow-wrap:anywhere}.winner-card .winner-id{margin-top:8px;border-color:#dacbe8;background:#fff;color:#594669;font-size:12px}.winner-card .confetti{margin:8px 0 0;color:#d59b34;font-size:17px}
+.signup-decor{position:absolute;z-index:1;top:345px;left:calc(50% + 255px);pointer-events:none}.signup-decor img{display:block;width:145px;height:145px;object-fit:contain}
+.prize-peek{max-width:560px;margin:8px auto 20px;text-align:center}.prize-peek>span{font-size:11px;color:#918899}.prize-peek>div{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}.prize-peek img{max-width:150px;height:78px;object-fit:contain;border:1px solid #e8e2ef;border-radius:9px;background:#fff;box-shadow:0 4px 12px #32213b0b}
+.winner-mascot{position:absolute;right:-116px;bottom:-40px;width:168px;height:168px;object-fit:contain;pointer-events:none}
+@media(max-width:760px){.signup-decor{display:none}.prize-peek img{max-width:100px;height:62px}.prize-peek>div{gap:6px}.reveal-content.winner-reveal{width:min(420px,90vw)}.winner-mascot{right:-35px;bottom:-90px;width:125px;height:125px}}

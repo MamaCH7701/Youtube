@@ -11,18 +11,26 @@ insert into public.giveaway_settings (id) values (1) on conflict (id) do nothing
 
 create table if not exists public.entries (
   id uuid primary key default gen_random_uuid(),
-  display_name text not null check (char_length(display_name) between 2 and 40),
+  display_name text not null check (char_length(display_name) between 2 and 100),
   roblox_username text not null check (char_length(roblox_username) between 3 and 20),
+  youtube_channel_id text,
+  youtube_display_name text,
+  youtube_avatar_url text,
   created_at timestamptz not null default now()
 );
 create unique index if not exists entries_roblox_username_lower on public.entries (lower(roblox_username));
+create unique index if not exists entries_youtube_channel_unique on public.entries (youtube_channel_id) where youtube_channel_id is not null;
 
 create table if not exists public.draws (
   id uuid primary key default gen_random_uuid(),
   display_name text not null,
   roblox_username text not null,
+  youtube_channel_id text,
+  youtube_display_name text,
+  youtube_avatar_url text,
   created_at timestamptz not null default now()
 );
+create unique index if not exists draws_youtube_channel_unique on public.draws (youtube_channel_id) where youtube_channel_id is not null;
 
 create table if not exists public.device_registrations (
   device_id uuid not null,
@@ -51,10 +59,17 @@ begin
   select * into picked from public.entries order by random() limit 1 for update skip locked;
   if not found then return null; end if;
   delete from public.entries where id = picked.id;
-  insert into public.draws (display_name, roblox_username)
-  values (picked.display_name, picked.roblox_username)
+  insert into public.draws (display_name, roblox_username, youtube_channel_id, youtube_display_name, youtube_avatar_url)
+  values (picked.display_name, picked.roblox_username, picked.youtube_channel_id, picked.youtube_display_name, picked.youtube_avatar_url)
   returning * into result;
-  return jsonb_build_object('display_name', result.display_name, 'roblox_username', result.roblox_username, 'created_at', result.created_at);
+  return jsonb_build_object(
+    'display_name', result.display_name,
+    'roblox_username', result.roblox_username,
+    'youtube_channel_id', result.youtube_channel_id,
+    'youtube_display_name', result.youtube_display_name,
+    'youtube_avatar_url', result.youtube_avatar_url,
+    'created_at', result.created_at
+  );
 end;
 $$;
 revoke all on function public.draw_winner() from public, anon, authenticated;
