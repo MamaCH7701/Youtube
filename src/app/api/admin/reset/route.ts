@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
+import { randomUUID } from "node:crypto";
 
 export async function POST() {
   if (!(await isAdmin())) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบแอดมิน" }, { status: 401 });
@@ -9,7 +10,9 @@ export async function POST() {
   if (drawError) return NextResponse.json({ error: "ล้างผลสุ่มเก่าไม่สำเร็จ" }, { status: 500 });
   const { error: entryError } = await db.from("entries").delete().not("id", "is", null);
   if (entryError) return NextResponse.json({ error: "ล้างรายชื่อไม่สำเร็จ" }, { status: 500 });
-  const { error: settingError } = await db.from("giveaway_settings").update({ is_open: true }).eq("id", 1);
+  const { error: deviceError } = await db.from("device_registrations").delete().not("device_id", "is", null);
+  if (deviceError) return NextResponse.json({ error: "ล้างประวัติอุปกรณ์รอบเก่าไม่สำเร็จ" }, { status: 500 });
+  const { error: settingError } = await db.from("giveaway_settings").update({ is_open: true, round_token: randomUUID() }).eq("id", 1);
   if (settingError) return NextResponse.json({ error: "เปิดรับรายชื่อรอบใหม่ไม่สำเร็จ" }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

@@ -4,6 +4,7 @@ create table if not exists public.giveaway_settings (
   id integer primary key default 1 check (id = 1),
   title text not null default 'กิจกรรมแจกของในไลฟ์',
   is_open boolean not null default true,
+  round_token uuid not null default gen_random_uuid(),
   updated_at timestamptz not null default now()
 );
 insert into public.giveaway_settings (id) values (1) on conflict (id) do nothing;
@@ -23,10 +24,19 @@ create table if not exists public.draws (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.device_registrations (
+  device_id uuid not null,
+  round_token uuid not null,
+  primary key (round_token, device_id),
+  created_at timestamptz not null default now()
+);
+
 alter table public.giveaway_settings enable row level security;
 alter table public.entries enable row level security;
 alter table public.draws enable row level security;
-revoke all on public.giveaway_settings, public.entries, public.draws from anon, authenticated;
+alter table public.device_registrations enable row level security;
+revoke all on public.giveaway_settings, public.entries, public.draws, public.device_registrations from anon, authenticated;
+grant all privileges on public.device_registrations to service_role;
 
 create or replace function public.draw_winner()
 returns jsonb

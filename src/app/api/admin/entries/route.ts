@@ -7,7 +7,7 @@ export async function GET() {
   if (!db) return NextResponse.json({ error: "ยังไม่ได้ตั้งค่าฐานข้อมูล" }, { status: 503 });
   const [{ data: entries, error }, { data: setting }] = await Promise.all([
     db.from("entries").select("id, display_name, roblox_username, created_at").order("created_at", { ascending: true }),
-    db.from("giveaway_settings").select("title, is_open").eq("id", 1).single(),
+    db.from("giveaway_settings").select("title, is_open, round_token").eq("id", 1).single(),
   ]);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ entries: entries ?? [], setting });

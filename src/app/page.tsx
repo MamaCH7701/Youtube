@@ -8,13 +8,20 @@ export default function JoinPage() {
   const [status, setStatus] = useState<Status>({ title: "กิจกรรมแจกของในไลฟ์", count: 0 });
   const [displayName, setDisplayName] = useState("");
   const [roblox, setRoblox] = useState("");
+  const [roundToken, setRoundToken] = useState("");
+  const [validLink, setValidLink] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { fetch("/api/stream").then(r => r.json()).then(s => setStatus(s)).catch(() => {}); }, []);
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("round") || "";
+    setRoundToken(token);
+    setValidLink(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token));
+    fetch("/api/stream").then(r => r.json()).then(s => setStatus(s)).catch(() => {});
+  }, []);
   async function submit(e: FormEvent) {
     e.preventDefault(); setMessage(""); setBusy(true);
     try {
-      const r = await fetch("/api/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ display_name: displayName, roblox_username: roblox }) });
+      const r = await fetch("/api/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ display_name: displayName, roblox_username: roblox, round_token: roundToken }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "ลงชื่อไม่สำเร็จ");
       setMessage("ลงชื่อสำเร็จ! ขอให้โชคดีนะ 🎉"); setDisplayName(""); setRoblox("");
@@ -29,9 +36,10 @@ export default function JoinPage() {
       <div className="form-title"><span>🎟️</span><div><h2>ลงชื่อร่วมสนุก</h2><p>ใช้ชื่อและไอดี Roblox ของคุณ</p></div></div>
       <label>ชื่อที่แสดง<input required minLength={2} maxLength={40} value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="เช่น Mali Star" /></label>
       <label>ไอดี Roblox<input required minLength={3} maxLength={20} value={roblox} onChange={e => setRoblox(e.target.value)} placeholder="เช่น Mali_Star" autoCapitalize="none" /></label>
-      <button className="primary-button" disabled={busy || status.is_open === false}>{busy ? "กำลังบันทึก…" : status.is_open === false ? "ปิดรับรายชื่อแล้ว" : "🎁  เข้าร่วมกิจกรรม"}</button>
+      {!validLink && <p className="notice error">ลิงก์กิจกรรมไม่ถูกต้องหรือหมดอายุ กรุณาขอลิงก์ใหม่จากแอดมิน</p>}
+      <button className="primary-button" disabled={busy || !validLink || status.is_open === false}>{busy ? "กำลังบันทึก…" : status.is_open === false ? "ปิดรับรายชื่อแล้ว" : "🎁  เข้าร่วมกิจกรรม"}</button>
       {message && <p className={`notice ${message.includes("สำเร็จ") ? "success" : "error"}`}>{message}</p>}
-      <p className="form-foot">รายชื่อจะถูกนำออกจากระบบหลังการสุ่ม</p>
+      <p className="form-foot">อุปกรณ์นี้ลงทะเบียนได้ 1 ครั้งต่อรอบ เมื่อแอดมินรีเซ็ตจะเริ่มรอบใหม่</p>
     </form>
     <footer>โชคดีนะ แล้วเจอกันตอนประกาศผล ✨</footer>
   </main>;
