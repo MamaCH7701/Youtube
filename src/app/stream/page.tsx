@@ -7,6 +7,11 @@ type Reveal = { display_name: string; roblox_username: string; created_at: strin
 export default function StreamPage() {
   const [winner, setWinner] = useState<Reveal>(null);
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("preview") === "1") {
+      setWinner({ display_name: "ผู้โชคดีตัวอย่าง", roblox_username: "Mali_Star", created_at: new Date().toISOString() });
+      const previewTimer = window.setTimeout(() => setWinner(null), 10_000);
+      return () => window.clearTimeout(previewTimer);
+    }
     let active = true;
     let currentWinnerKey: string | null = null;
     let hideTimer: number | undefined;
