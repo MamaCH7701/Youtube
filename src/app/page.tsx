@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 type Status = { title: string; is_open?: boolean; count: number };
-type JoinResult = { display_name?: string; roblox_username?: string } | null;
+type JoinResult = { display_name?: string; roblox_username?: string; registration_number?: number } | null;
 
 export default function JoinPage() {
   const [status, setStatus] = useState<Status>({ title: "กิจกรรมแจกของในไลฟ์", count: 0 });
@@ -48,7 +48,7 @@ export default function JoinPage() {
       const r = await fetch("/api/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ display_name: displayName, roblox_username: roblox, youtube_display_name: youtubeChannelName, round_token: roundToken }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "ลงชื่อไม่สำเร็จ");
-      setJoined({ display_name: displayName.trim(), roblox_username: roblox.trim() });
+      setJoined({ display_name: displayName.trim(), roblox_username: roblox.trim(), registration_number: data.registration_number });
       setStatus({ ...status, count: status.count + 1 });
     } catch (err) { setMessage(err instanceof Error ? err.message : "เกิดข้อผิดพลาด"); }
     finally { setBusy(false); }
@@ -91,6 +91,7 @@ export default function JoinPage() {
           {joined.display_name && <strong>{joined.display_name}</strong>}
           {joined.roblox_username && <strong>@{joined.roblox_username}</strong>}
           {youtubeChannelName.trim() && <strong>{youtubeChannelName.trim()}</strong>}
+          {joined.registration_number && <strong>ลงทะเบียนลำดับที่ {joined.registration_number.toLocaleString("th-TH")}</strong>}
           <p>{joined.roblox_username ? "รอฟังผลในไลฟ์ได้เลย ขอให้โชคดีนะ" : "ลิงก์รอบนี้ส่งหรือแก้ไขข้อมูลซ้ำไม่ได้ รอรับลิงก์รอบใหม่หลังแอดมินรีเซ็ต"}</p>
         </div> : <>
           <h3><b>1</b><label htmlFor="display-name">ชื่อที่แสดง</label></h3>

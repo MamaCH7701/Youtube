@@ -57,7 +57,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "กิจกรรมเปลี่ยนรอบระหว่างลงทะเบียน กรุณาใช้ลิงก์รอบล่าสุด" }, { status: 409 });
   }
 
-  const response = NextResponse.json({ ok: true });
+  const { data: orderedEntries, error: orderError } = await db.from("entries").select("id").order("created_at", { ascending: true }).order("id", { ascending: true });
+  if (orderError || !orderedEntries) {
+    await db.from("entries").delete().eq("id", insertedEntry.id);
+    await db.from("device_registrations").delete().eq("device_id", deviceId).eq("round_token", round_token);
+    return NextResponse.json({ error: "คำนวณลำดับผู้เข้าร่วมไม่สำเร็จ กรุณาลองใหม่" }, { status: 500 });
+  }
+  const registrationNumber = orderedEntries.findIndex(entry => entry.id === insertedEntry.id) + 1;
+  if (registrationNumber < 1) {
+    await db.from("entries").delete().eq("id", insertedEntry.id);
+    await db.from("device_registrations").delete().eq("device_id", deviceId).eq("round_token", round_token);
+    return NextResponse.json({ error: "ไม่พบลำดับผู้เข้าร่วม กรุณาลองใหม่" }, { status: 500 });
+  }
+
+  const response = NextResponse.json({ ok: true, registration_number: registrationNumber });
   response.cookies.set("gacha_device_id", deviceId, {
     httpOnly: true,
     sameSite: "lax",
