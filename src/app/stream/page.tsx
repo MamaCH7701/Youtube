@@ -42,10 +42,15 @@ export default function StreamPage() {
       if (hideTimer !== undefined) window.clearTimeout(hideTimer);
     };
   }, []);
-  return <main className={`stream-screen ${winner ? "has-winner" : "waiting"}`}>
-    <div className="machine-scene"><div className="machine-glow"/><div className="spark s1">✦</div><div className="spark s2">✧</div><div className="spark s3">✦</div><div className="machine"><div className="machine-top">GACHA <span>✦</span></div><div className="machine-globe"><div className="ball ball-a"/><div className="ball ball-b"/><div className="ball ball-c"/><div className="ball ball-d"/><div className="ball ball-e"/><div className="ball ball-f"/><div className="ball ball-g"/></div><div className="machine-base"><div className="machine-knob"/><div className="machine-slot"/></div></div>
-      <div className={`capsule ${winner ? "capsule-open" : "capsule-bob"}`}><div className="capsule-top"/><div className="capsule-bottom"/><span>✦</span></div>
-      <div className={`reveal-content ${winner ? "winner-reveal" : ""}`} key={winner?.created_at ?? "waiting"}>{winner && <><div className="winner-card"><div className="rare-tag">✦ ULTRA RARE ✦</div><div className="winner-label">ผู้โชคดี</div><div className="winner-name">{winner.display_name}</div><div className="winner-id">ชื่อ Roblox: @{winner.roblox_username}</div><div className="confetti">✦　✧　✦　✧　✦</div></div><Image className="winner-mascot" src="/chibi/candy-jump.gif" width={168} height={168} unoptimized alt="" aria-hidden="true" /></>}</div>
-    </div>
+  return <main className={`stream-screen ${winner ? "has-winner" : "waiting"}`} aria-live="polite">
+    {winner && <div className="machine-scene train-scene" key={winner.created_at}>
+      <div className="train-arrival-glow" aria-hidden="true" />
+      <div className="train-overlay">
+        <Image className="train-art" src="/stream/gacha-train.png" width={2048} height={1024} unoptimized alt="รถไฟกาชาสีฟ้าจอดเปิดประตูกลางจอ" />
+        <div className="train-winner-name">{winner.display_name}</div>
+      </div>
+      <span className="train-spark train-spark-one" aria-hidden="true">✦</span>
+      <span className="train-spark train-spark-two" aria-hidden="true">✧</span>
+    </div>}
   </main>;
 }
