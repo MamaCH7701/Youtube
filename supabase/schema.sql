@@ -35,9 +35,12 @@ create unique index if not exists draws_youtube_channel_unique on public.draws (
 create table if not exists public.device_registrations (
   device_id uuid not null,
   round_token uuid not null,
+  entry_id uuid,
   primary key (round_token, device_id),
   created_at timestamptz not null default now()
 );
+alter table public.device_registrations add column if not exists entry_id uuid;
+create index if not exists device_registrations_entry_id_idx on public.device_registrations (entry_id) where entry_id is not null;
 
 alter table public.giveaway_settings enable row level security;
 alter table public.entries enable row level security;
@@ -45,6 +48,25 @@ alter table public.draws enable row level security;
 alter table public.device_registrations enable row level security;
 revoke all on public.giveaway_settings, public.entries, public.draws, public.device_registrations from anon, authenticated;
 grant all privileges on public.device_registrations to service_role;
+
+create or replace function public.delete_entry_and_unlock(p_entry_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  deleted_count integer;
+begin
+  delete from public.entries where id = p_entry_id;
+  get diagnostics deleted_count = row_count;
+  if deleted_count = 0 then return false; end if;
+  delete from public.device_registrations where entry_id = p_entry_id;
+  return true;
+end;
+$$;
+revoke all on function public.delete_entry_and_unlock(uuid) from public, anon, authenticated;
+grant execute on function public.delete_entry_and_unlock(uuid) to service_role;
 
 create or replace function public.draw_winner()
 returns jsonb

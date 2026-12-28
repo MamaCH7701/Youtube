@@ -14,6 +14,7 @@ export default function JoinPage() {
   const [roundToken, setRoundToken] = useState("");
   const [validLink, setValidLink] = useState<boolean | null>(null);
   const [displayName, setDisplayName] = useState("");
+  const [youtubeChannelName, setYoutubeChannelName] = useState("");
   const [joined, setJoined] = useState<JoinResult>(null);
   const help = useRef<HTMLDialogElement>(null);
   const [checkedDevice, setCheckedDevice] = useState(false);
@@ -44,7 +45,7 @@ export default function JoinPage() {
     if (!canRegister) return;
     setMessage(""); setBusy(true);
     try {
-      const r = await fetch("/api/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ display_name: displayName, roblox_username: roblox, round_token: roundToken }) });
+      const r = await fetch("/api/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ display_name: displayName, roblox_username: roblox, youtube_display_name: youtubeChannelName, round_token: roundToken }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "ลงชื่อไม่สำเร็จ");
       setJoined({ display_name: displayName.trim(), roblox_username: roblox.trim() });
@@ -89,6 +90,7 @@ export default function JoinPage() {
           <h2>{joined.roblox_username ? "ลงชื่อสำเร็จแล้ว!" : "อุปกรณ์นี้ลงทะเบียนแล้ว"}</h2>
           {joined.display_name && <strong>{joined.display_name}</strong>}
           {joined.roblox_username && <strong>@{joined.roblox_username}</strong>}
+          {youtubeChannelName.trim() && <strong>{youtubeChannelName.trim()}</strong>}
           <p>{joined.roblox_username ? "รอฟังผลในไลฟ์ได้เลย ขอให้โชคดีนะ" : "ลิงก์รอบนี้ส่งหรือแก้ไขข้อมูลซ้ำไม่ได้ รอรับลิงก์รอบใหม่หลังแอดมินรีเซ็ต"}</p>
         </div> : <>
           <h3><b>1</b><label htmlFor="display-name">ชื่อที่แสดง</label></h3>
@@ -97,6 +99,9 @@ export default function JoinPage() {
           <h3><b>2</b><label htmlFor="roblox">ไอดี Roblox</label></h3>
           <div className={styles.input}><span>@</span><input id="roblox" required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" title="ใช้ตัวอักษรอังกฤษ ตัวเลข หรือ _ รวม 3–20 ตัว" value={roblox} onChange={e=>setRoblox(e.target.value)} placeholder="กรอกชื่อผู้ใช้ Roblox" autoCapitalize="none" spellCheck={false} disabled={!canRegister} aria-describedby="hint"/></div>
           <small id="hint">ใช้ Username ที่ขึ้นต้นด้วย @ กรอกเฉพาะชื่อหลัง @</small>
+          <h3><b>3</b><label htmlFor="youtube-channel">ชื่อช่อง YouTube (ถ้ามี)</label></h3>
+          <div className={styles.input}><span>▶</span><input id="youtube-channel" maxLength={100} value={youtubeChannelName} onChange={e=>setYoutubeChannelName(e.target.value)} placeholder="กรอกชื่อช่องเพื่อช่วยแอดมินตรวจสอบ" disabled={!canRegister} /></div>
+          <small>กรอกเองเพื่อให้แอดมินตรวจสอบ ชื่อช่องนี้ยังไม่ได้ยืนยันกับ YouTube</small>
           <button className={styles.submit} disabled={!canRegister || displayName.trim().length < 2 || roblox.length < 3}>{busy ? "กำลังดำเนินการ…" : status.is_open === false ? "ปิดรับรายชื่อแล้ว" : "ยืนยันการลงชื่อ"} <span>→</span></button>
         </>}
         {message && <p className={styles.warning} role="alert">{message}</p>}

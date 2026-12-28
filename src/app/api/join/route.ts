@@ -8,8 +8,10 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const display_name = String(body?.display_name ?? "").trim();
   const roblox_username = String(body?.roblox_username ?? "").trim();
+  const youtube_display_name = String(body?.youtube_display_name ?? "").trim();
   const round_token = String(body?.round_token ?? "");
   if (display_name.length < 2 || display_name.length > 100) return NextResponse.json({ error: "ชื่อที่แสดงต้องมี 2–100 ตัวอักษร" }, { status: 400 });
+  if (youtube_display_name.length > 100) return NextResponse.json({ error: "ชื่อช่อง YouTube ต้องไม่เกิน 100 ตัวอักษร" }, { status: 400 });
   if (!/^[A-Za-z0-9_]{3,20}$/.test(roblox_username)) return NextResponse.json({ error: "ไอดี Roblox ต้องมี 3–20 ตัวอักษร (A-Z, 0-9 หรือ _)" }, { status: 400 });
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(round_token)) {
     return NextResponse.json({ error: "ลิงก์กิจกรรมไม่ถูกต้องหรือหมดอายุ กรุณาขอลิงก์ใหม่จากแอดมิน" }, { status: 410 });
@@ -35,11 +37,18 @@ export async function POST(request: Request) {
   const { data: insertedEntry, error } = await db.from("entries").insert({
     display_name,
     roblox_username,
+    youtube_display_name: youtube_display_name || null,
   }).select("id").single();
   if (error) {
     await db.from("device_registrations").delete().eq("device_id", deviceId).eq("round_token", round_token);
     if (error.code === "23505") return NextResponse.json({ error: "ไอดี Roblox นี้ลงชื่อแล้ว" }, { status: 409 });
     return NextResponse.json({ error: "บันทึกรายชื่อไม่สำเร็จ" }, { status: 500 });
+  }
+  const { error: linkError } = await db.from("device_registrations").update({ entry_id: insertedEntry.id }).eq("device_id", deviceId).eq("round_token", round_token);
+  if (linkError) {
+    await db.from("entries").delete().eq("id", insertedEntry.id);
+    await db.from("device_registrations").delete().eq("device_id", deviceId).eq("round_token", round_token);
+    return NextResponse.json({ error: "เชื่อมอุปกรณ์กับรายชื่อไม่สำเร็จ กรุณาลองใหม่" }, { status: 500 });
   }
   const { data: latestSetting } = await db.from("giveaway_settings").select("round_token, is_open").eq("id", 1).maybeSingle();
   if (!latestSetting || latestSetting.round_token !== round_token || !latestSetting.is_open) {
