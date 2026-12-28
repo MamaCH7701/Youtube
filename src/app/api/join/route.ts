@@ -12,14 +12,14 @@ export async function POST(request: Request) {
   const round_token = String(body?.round_token ?? "");
   if (display_name.length < 2 || display_name.length > 100) return NextResponse.json({ error: "ชื่อที่แสดงต้องมี 2–100 ตัวอักษร" }, { status: 400 });
   if (youtube_display_name.length > 100) return NextResponse.json({ error: "ชื่อช่อง YouTube ต้องไม่เกิน 100 ตัวอักษร" }, { status: 400 });
-  if (!/^[A-Za-z0-9_]{3,20}$/.test(roblox_username)) return NextResponse.json({ error: "ไอดี Roblox ต้องมี 3–20 ตัวอักษร (A-Z, 0-9 หรือ _)" }, { status: 400 });
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(roblox_username)) return NextResponse.json({ error: "ชื่อผู้ใช้ Roblox ต้องมี 3–20 ตัวอักษร (A-Z, 0-9 หรือ _)" }, { status: 400 });
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(round_token)) {
     return NextResponse.json({ error: "ลิงก์กิจกรรมไม่ถูกต้องหรือหมดอายุ กรุณาขอลิงก์ใหม่จากแอดมิน" }, { status: 410 });
   }
   const exactUsernamePattern = roblox_username.replace(/[\\%_]/g, "\\$&");
   const { data: previousWinner, error: winnerCheckError } = await db.from("draws").select("id").ilike("roblox_username", exactUsernamePattern).limit(1).maybeSingle();
   if (winnerCheckError) return NextResponse.json({ error: "ตรวจสอบประวัติผู้เข้าร่วมไม่สำเร็จ" }, { status: 500 });
-  if (previousWinner) return NextResponse.json({ error: "ไอดี Roblox นี้ถูกรางวัลไปแล้วในรอบนี้" }, { status: 409 });
+  if (previousWinner) return NextResponse.json({ error: "ชื่อผู้ใช้ Roblox นี้ถูกรางวัลไปแล้วในรอบนี้" }, { status: 409 });
   const { data: setting, error: settingError } = await db.from("giveaway_settings").select("is_open, round_token").eq("id", 1).maybeSingle();
   if (settingError || !setting) return NextResponse.json({ error: "โหลดข้อมูลกิจกรรมไม่สำเร็จ" }, { status: 500 });
   if (setting.round_token !== round_token) return NextResponse.json({ error: "ลิงก์กิจกรรมรอบเก่าหมดอายุ กรุณาขอลิงก์ใหม่จากแอดมิน" }, { status: 410 });
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   }).select("id").single();
   if (error) {
     await db.from("device_registrations").delete().eq("device_id", deviceId).eq("round_token", round_token);
-    if (error.code === "23505") return NextResponse.json({ error: "ไอดี Roblox นี้ลงชื่อแล้ว" }, { status: 409 });
+    if (error.code === "23505") return NextResponse.json({ error: "ชื่อผู้ใช้ Roblox นี้ลงชื่อแล้ว" }, { status: 409 });
     return NextResponse.json({ error: "บันทึกรายชื่อไม่สำเร็จ" }, { status: 500 });
   }
   const { error: linkError } = await db.from("device_registrations").update({ entry_id: insertedEntry.id }).eq("device_id", deviceId).eq("round_token", round_token);

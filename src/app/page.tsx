@@ -96,9 +96,9 @@ export default function JoinPage() {
           <h3><b>1</b><label htmlFor="display-name">ชื่อที่แสดง</label></h3>
           {blocked && <p className={styles.warning} role="status">{blocked}</p>}
           <div className={styles.input}><span>ชื่อ</span><input id="display-name" required minLength={2} maxLength={100} value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="กรอกชื่อที่ต้องการให้แสดง" disabled={!canRegister} /></div>
-          <h3><b>2</b><label htmlFor="roblox">ไอดี Roblox</label></h3>
+          <h3><b>2</b><label htmlFor="roblox">ชื่อ Roblox</label></h3>
           <div className={styles.input}><span>@</span><input id="roblox" required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" title="ใช้ตัวอักษรอังกฤษ ตัวเลข หรือ _ รวม 3–20 ตัว" value={roblox} onChange={e=>setRoblox(e.target.value)} placeholder="กรอกชื่อผู้ใช้ Roblox" autoCapitalize="none" spellCheck={false} disabled={!canRegister} aria-describedby="hint"/></div>
-          <small id="hint">ใช้ Username ที่ขึ้นต้นด้วย @ กรอกเฉพาะชื่อหลัง @</small>
+          <small id="hint">กรอกชื่อผู้ใช้ Roblox (Username) ตามบัญชี กรอกเฉพาะชื่อหลัง @</small>
           <h3><b>3</b><label htmlFor="youtube-channel">ชื่อช่อง YouTube (ถ้ามี)</label></h3>
           <div className={styles.input}><span>▶</span><input id="youtube-channel" maxLength={100} value={youtubeChannelName} onChange={e=>setYoutubeChannelName(e.target.value)} placeholder="กรอกชื่อช่องเพื่อช่วยแอดมินตรวจสอบ" disabled={!canRegister} /></div>
           <small>กรอกเองเพื่อให้แอดมินตรวจสอบ ชื่อช่องนี้ยังไม่ได้ยืนยันกับ YouTube</small>
@@ -110,7 +110,7 @@ export default function JoinPage() {
     <footer><span>MamaCH · Gacha Live</span><Link href="/admin">สำหรับแอดมิน ↗</Link></footer>
     <dialog ref={help} className={styles.modal} aria-labelledby="instructions">
       <h2 id="instructions">วิธีเข้าร่วมกิจกรรม</h2>
-      <ol><li>เปิดลิงก์รอบปัจจุบันจากแชตในไลฟ์ MamaCH</li><li>กรอกชื่อที่แสดงและไอดี Roblox แล้วกดยืนยัน</li><li>อุปกรณ์นี้ส่งหรือแก้ไขข้อมูลซ้ำไม่ได้ในรอบเดิม</li><li>หลังแอดมินรีเซ็ต ให้ใช้ลิงก์รอบใหม่เพื่อลงชื่ออีกครั้ง</li></ol>
+      <ol><li>เปิดลิงก์รอบปัจจุบันจากแชตในไลฟ์ MamaCH</li><li>กรอกชื่อที่แสดงและชื่อผู้ใช้ Roblox แล้วกดยืนยัน</li><li>อุปกรณ์นี้ส่งหรือแก้ไขข้อมูลซ้ำไม่ได้ในรอบเดิม</li><li>หลังแอดมินรีเซ็ต ให้ใช้ลิงก์รอบใหม่เพื่อลงชื่ออีกครั้ง</li></ol>
       <button className={styles.submit} onClick={()=>help.current?.close()}>เข้าใจแล้ว</button>
     </dialog>
   </main>;
